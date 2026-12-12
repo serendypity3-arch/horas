@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#4f46e5">
+<title>Mi calendario</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-size: 17px;
+    background: linear-gradient(180deg, #eef2ff 0%, #f8fafc 60%);
+    color: #1e293b;
+    padding-bottom: 40px;
+    min-height: 100vh;
+  }
+  header {
+    background: linear-gradient(135deg, #4f46e5, #7c3aed);
+    color: #fff;
+    padding: 22px 16px 26px;
+    text-align: center;
+    border-radius: 0 0 28px 28px;
+    box-shadow: 0 6px 18px rgba(79,70,229,0.25);
+  }
+  header h1 { margin: 0; font-size: 24px; font-weight: 700; letter-spacing: 0.2px; }
+  header p { margin: 4px 0 0; opacity: 0.85; font-size: 15px; text-transform: capitalize; }
+
+  .card {
+    background: #fff;
+    border-radius: 20px;
+    padding: 16px;
+    margin: 14px;
+    box-shadow: 0 4px 14px rgba(15,23,42,0.06);
+  }
+  .card h2 { margin: 0 0 12px; font-size: 18px; color: #334155; }
+
+  .month-nav {
+    display: flex; align-items: center; justify-content: space-between;
+    margin: 14px 14px 0;
+  }
+  .month-nav button {
+    background: #fff; border: none; border-radius: 14px;
+    width: 48px; height: 48px; font-size: 26px; color: #4f46e5;
+    box-shadow: 0 2px 8px rgba(15,23,42,0.08); cursor: pointer;
+  }
+  .month-nav span { font-size: 20px; font-weight: 700; text-transform: capitalize; color: #1e293b; }
+
+  .semana, .dias { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; text-align: center; }
+  .semana div { font-size: 13px; color: #94a3b8; padding: 4px 0; font-weight: 700; text-transform: uppercase; }
+  .dia {
+    aspect-ratio: 1 / 1; border: none; border-radius: 14px;
+    background: #f8fafc; font-size: 16px; color: #334155;
+    padding: 0; cursor: pointer; transition: transform 0.1s;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .dia:active { transform: scale(0.94); }
+  .dia.vacio { background: transparent; cursor: default; }
+  .dia.hoy { box-shadow: inset 0 0 0 2px #7c3aed; font-weight: 700; color: #7c3aed; }
+  .dia.sel { box-shadow: 0 0 0 3px #c4b5fd; }
+  .dia.normal { background: #e0e7ff; color: #3730a3; font-weight: 600; }
+  .dia.guardia { background: linear-gradient(135deg, #10b981, #059669); color: #fff; font-weight: 700; box-shadow: 0 3px 8px rgba(5,150,105,0.3); }
+  .dia.hoy.guardia, .dia.hoy.normal { box-shadow: inset 0 0 0 2px #7c3aed; }
+
+  .leyenda { display: flex; gap: 16px; font-size: 14px; color: #64748b; margin-top: 14px; justify-content: center; }
+  .leyenda span { display: flex; align-items: center; gap: 6px; }
+  .leyenda i { width: 12px; height: 12px; border-radius: 4px; display: inline-block; }
+  .leyenda .n i { background: #e0e7ff; }
+  .leyenda .g i { background: #10b981; }
+
+  .elegido { font-size: 19px; font-weight: 700; text-align: center; margin-bottom: 12px; text-transform: capitalize; color: #1e293b; }
+  .botones { display: grid; gap: 10px; }
+  .botones button {
+    border: none; border-radius: 16px; padding: 16px; font-size: 18px; font-weight: 700;
+    color: #fff; cursor: pointer; box-shadow: 0 4px 10px rgba(15,23,42,0.12);
+  }
+  .b-normal { background: linear-gradient(135deg, #6366f1, #4f46e5); }
+  .b-guardia { background: linear-gradient(135deg, #10b981, #059669); }
+  .b-quitar { background: #e2e8f0; color: #475569 !important; box-shadow: none !important; }
+
+  .summary { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .stat { background: #f8fafc; border-radius: 16px; padding: 14px 10px; text-align: center; }
+  .stat small { display: block; color: #64748b; font-size: 14px; margin-bottom: 4px; }
+  .stat b { font-size: 24px; color: #1e293b; }
+  .stat.total {
+    grid-column: 1 / -1;
+    background: linear-gradient(135deg, #ecfdf5, #d1fae5);
+    padding: 18px;
+  }
+  .stat.total small { color: #047857; font-weight: 600; }
+  .stat.total b { font-size: 34px; color: #065f46; }
+  .desglose { font-size: 15px; color: #475569; margin-top: 12px; line-height: 1.7; }
+  .desglose b { color: #1e293b; }
+
+  label { display: block; font-size: 15px; color: #64748b; margin: 10px 0 4px; font-weight: 600; }
+  input {
+    width: 100%; font-size: 18px; padding: 12px 14px;
+    border: 2px solid #e2e8f0; border-radius: 14px; background: #f8fafc; color: #1e293b;
+  }
+  input:focus { outline: none; border-color: #818cf8; background: #fff; }
+  .hint { color: #94a3b8; font-size: 14px; margin: 10px 0 0; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Mi calendario</h1>
+  <p id="fechaHoy"></p>
+</header>
+
+<div class="month-nav">
+  <button id="prev" aria-label="Mes anterior">&#8249;</button>
+  <span id="mesTitulo"></span>
+  <button id="next" aria-label="Mes siguiente">&#8250;</button>
+</div>
+
+<div class="card">
+  <div class="semana"><div>L</div><div>M</div><div>X</div><div>J</div><div>V</div><div>S</div><div>D</div></div>
+  <div class="dias" id="dias"></div>
+  <div class="leyenda">
+    <span class="n"><i></i>Día de trabajo</span>
+    <span class="g"><i></i>Guardia</span>
+  </div>
+</div>
+
+<div class="card">
+  <div class="elegido" id="elegido"></div>
+  <div class="botones">
+    <button class="b-normal" id="btnNormal">Día de trabajo</button>
+    <button class="b-guardia" id="btnGuardia">Guardia (cobra extra)</button>
+    <button class="b-quitar" id="btnQuitar">Quitar este día</button>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Este mes</h2>
+  <div class="summary">
+    <div class="stat"><small>Días de trabajo</small><b id="nNormales">0</b></div>
+    <div class="stat"><small>Guardias</small><b id="nGuardias">0</b></div>
+    <div class="stat total"><small>Total neto a cobrar</small><b id="total">0,00 €</b></div>
+  </div>
+  <div class="desglose" id="desglose"></div>
+  <p class="hint">Cifras aproximadas. Los días de trabajo no suman dinero: sirven para saber cuándo toca ir.</p>
+</div>
+
+<div class="card">
+  <h2>Mis datos de nómina</h2>
+  <label for="bruto">Sueldo bruto anual (€)</label>
+  <input type="number" id="bruto" inputmode="decimal" step="0.01" min="0">
+  <label for="pagas">Número de pagas</label>
+  <input type="number" id="pagas" inputmode="numeric" min="1" max="15">
+  <label for="irpf">Retención IRPF del sueldo fijo (%)</label>
+  <input type="number" id="irpf" inputmode="decimal" step="0.1" min="0" max="50">
+  <label for="ss">Seguridad Social (%)</label>
+  <input type="number" id="ss" inputmode="decimal" step="0.1" min="0" max="20">
+  <label for="marginal">IRPF sobre las guardias (%)</label>
+  <input type="number" id="marginal" inputmode="decimal" step="0.1" min="0" max="50">
+  <label for="guardiaBruto">Cobro bruto por guardia (€)</label>
+  <input type="number" id="guardiaBruto" inputmode="decimal" step="0.01" min="0">
+  <p class="hint">Se guardan solos al cambiarlos.</p>
+</div>
+
+<script>
+  const KEY = 'misHoras.v3';
+  const hoy = new Date();
+  const hoyISO = fechaISO(hoy);
+  const DEFECTO = { bruto: 44500, pagas: 14, irpf: 22.6, ss: 6.5, marginal: 22, guardiaBruto: 0 };
+  const CAMPOS = ['bruto','pagas','irpf','ss','marginal','guardiaBruto'];
+  let state = cargar();
+  let mes = new Date(hoy.getFullYear(), hoy.getMonth(), 1);
+  let seleccionado = hoyISO;
+
+  function cargar() {
+    try {
+      const d = JSON.parse(localStorage.getItem(KEY));
+      if (d && Array.isArray(d.registros)) return { ajustes: { ...DEFECTO, ...d.ajustes }, registros: d.registros };
+    } catch (e) {}
+    return { ajustes: { ...DEFECTO }, registros: [] };
+  }
+
+  function guardarDatos() {
+    try { localStorage.setItem(KEY, JSON.stringify(state)); }
+    catch (e) { alert('No se han podido guardar los datos. Revisa el espacio del móvil.'); }
+  }
+
+  function fechaISO(d) {
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+
+  function euros(n) {
+    return n.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+  }
+
+  function num(v) { return Number(v) || 0; }
+
+  function prefijoMes() {
+    return `${mes.getFullYear()}-${String(mes.getMonth() + 1).padStart(2, '0')}`;
+  }
+
+  function calcular() {
+    const a = state.ajustes;
+    const delMes = state.registros.filter(r => r.fecha.startsWith(prefijoMes()));
+    const normales = delMes.filter(r => r.tipo === 'normal').length;
+    const guardias = delMes.filter(r => r.tipo === 'guardia').length;
+    const fijoNeto = (num(a.bruto) / num(a.pagas)) * (1 - (num(a.ss) + num(a.irpf)) / 100);
+    const guardiasBruto = guardias * num(a.guardiaBruto);
+    const guardiasNeto = guardiasBruto * (1 - (num(a.ss) + num(a.marginal)) / 100);
+    return { normales, guardias, fijoNeto, guardiasBruto, guardiasNeto, total: fijoNeto + guardiasNeto };
+  }
+
+  function tipoDe(iso) {
+    const r = state.registros.find(x => x.fecha === iso);
+    return r ? r.tipo : null;
+  }
+
+  function ponerTipo(iso, tipo) {
+    state.registros = state.registros.filter(r => r.fecha !== iso);
+    if (tipo) state.registros.push({ fecha: iso, tipo });
+    guardarDatos();
+    render();
+  }
+
+  function render() {
+    document.getElementById('fechaHoy').textContent =
+      hoy.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
+    document.getElementById('mesTitulo').textContent = mes.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' });
+
+    const contenedor = document.getElementById('dias');
+    contenedor.innerHTML = '';
+    const primero = new Date(mes.getFullYear(), mes.getMonth(), 1);
+    const huecos = (primero.getDay() + 6) % 7;
+    const totalDias = new Date(mes.getFullYear(), mes.getMonth() + 1, 0).getDate();
+
+    for (let i = 0; i < huecos; i++) {
+      const v = document.createElement('div');
+      v.className = 'dia vacio';
+      contenedor.appendChild(v);
+    }
+    for (let d = 1; d <= totalDias; d++) {
+      const iso = `${mes.getFullYear()}-${String(mes.getMonth() + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+      const tipo = tipoDe(iso);
+      const b = document.createElement('button');
+      b.className = 'dia' + (tipo ? ' ' + tipo : '') + (iso === hoyISO ? ' hoy' : '') + (iso === seleccionado ? ' sel' : '');
+      b.textContent = d;
+      b.addEventListener('click', () => {
+        seleccionado = iso;
+        render();
+      });
+      contenedor.appendChild(b);
+    }
+
+    const [y, m, dd] = seleccionado.split('-').map(Number);
+    document.getElementById('elegido').textContent =
+      new Date(y, m - 1, dd).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
+
+    const c = calcular();
+    document.getElementById('nNormales').textContent = c.normales;
+    document.getElementById('nGuardias').textContent = c.guardias;
+    document.getElementById('total').textContent = euros(c.total);
+    document.getElementById('desglose').innerHTML =
+      `Sueldo fijo neto: <b>${euros(c.fijoNeto)}</b><br>` +
+      `Guardias netas: <b>${euros(c.guardiasNeto)}</b> (bruto ${euros(c.guardiasBruto)})`;
+
+    for (const id of CAMPOS) {
+      const el = document.getElementById(id);
+      if (document.activeElement !== el) el.value = state.ajustes[id];
+    }
+  }
+
+  document.getElementById('btnNormal').addEventListener('click', () => ponerTipo(seleccionado, 'normal'));
+  document.getElementById('btnGuardia').addEventListener('click', () => ponerTipo(seleccionado, 'guardia'));
+  document.getElementById('btnQuitar').addEventListener('click', () => ponerTipo(seleccionado, null));
+
+  for (const id of CAMPOS) {
+    document.getElementById(id).addEventListener('change', e => {
+      state.ajustes[id] = num(e.target.value);
+      guardarDatos();
+      render();
+    });
+  }
+
+  document.getElementById('prev').addEventListener('click', () => {
+    mes = new Date(mes.getFullYear(), mes.getMonth() - 1, 1); render();
+  });
+  document.getElementById('next').addEventListener('click', () => {
+    mes = new Date(mes.getFullYear(), mes.getMonth() + 1, 1); render();
+  });
+
+  render();
+</script>
+</body>
+</html>
