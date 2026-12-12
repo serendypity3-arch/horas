@@ -166,7 +166,7 @@
   const KEY = 'misHoras.v3';
   const hoy = new Date();
   const hoyISO = fechaISO(hoy);
-  const DEFECTO = { bruto: 44500, pagas: 14, irpf: 22.6, ss: 6.5, marginal: 22, guardiaBruto: 0 };
+  const DEFECTO = { bruto: 44500, pagas: 14, irpf: 22.6, ss: 6.5, marginal: 22, guardiaBruto: 350 };
   const CAMPOS = ['bruto','pagas','irpf','ss','marginal','guardiaBruto'];
   let state = cargar();
   let mes = new Date(hoy.getFullYear(), hoy.getMonth(), 1);
